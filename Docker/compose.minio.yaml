@@ -1,0 +1,26 @@
+name: minio-pipeline
+
+services:
+  minio:
+    image: docker.arvancloud.ir/minio/minio:latest
+    container_name: minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: zumbowwadmin
+      MINIO_ROOT_PASSWORD: zumbowwadmin
+      MINIO_API_PORT_NUMBER: 9000
+      MINIO_CONSOLE_PORT_NUMBER: 9001
+    ports:
+      - "9000:9000" # internal port
+      - "9001:9001" # external port
+    volumes:
+      - minio_data:/data        # <‑‑ single clean mount
+    networks:
+      - data_net
+
+networks:
+  data_net:
+    external: true
+
+volumes:
+  minio_data:

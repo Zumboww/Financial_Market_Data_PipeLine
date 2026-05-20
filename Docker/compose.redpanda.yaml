@@ -1,0 +1,50 @@
+name: redpanda-pipeline
+
+services:
+  redpanda:
+    image: docker.arvancloud.ir/redpandadata/redpanda
+    container_name: redpanda
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp 1
+      - --memory 1G
+      - --reserve-memory 0M
+      - --kafka-addr internal://0.0.0.0:9092,external://0.0.0.0:9093
+      - --advertise-kafka-addr internal://redpanda:9092,external://localhost:9093
+    ports:
+      - "9092:9092"   # internal
+      - "9093:9093"   # external
+      - "9644:9644"   # admin API
+    volumes:
+      - redpanda_data:/var/lib/redpanda/data
+    networks:
+      - data_net
+    healthcheck:
+      test: ["CMD", "rpk", "cluster", "health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  redpanda-console:
+    image: docker.arvancloud.ir/redpandadata/console
+    container_name: redpanda-console
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+      REDPANDA_ADMIN_API_ENABLED: true
+      REDPANDA_ADMIN_API_URLS: http://redpanda:9644
+    ports:
+      - "8080:8080"
+    networks:
+      - data_net
+    depends_on:
+      - redpanda
+
+networks:
+  data_net:
+    external: true
+
+volumes:
+  redpanda_data:
+    # external: true # If you want to create volume manualy or your volume exists, use this line.

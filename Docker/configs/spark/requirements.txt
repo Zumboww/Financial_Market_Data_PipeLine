@@ -1,0 +1,16 @@
+pyspark==4.1.1
+pandas>=2
+numpy>=2
+matplotlib>=3.10.6
+seaborn>=0.13.2
+notebook>=7.4.5
+ipykernel>=6.30.1
+pydeequ>=1.5.0
+pytest>=8.4.2
+pytest-spark>=0.8.0
+findspark>=2.0.1
+kafka-python 
+faker
+psycopg2-binary
+python-dotenv
+elasticsearch

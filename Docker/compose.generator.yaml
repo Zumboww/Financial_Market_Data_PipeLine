@@ -1,0 +1,17 @@
+name: generator-pipeline
+
+services:
+  weather-producer:
+    build: ./weather-producer
+    container_name: weather-producer
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+      KAFKA_TOPIC: weather_raw
+      SLEEP_SECONDS: 2
+    networks:
+      - data_net
+    restart: unless-stopped
+
+networks:
+  data_net:
+    external: true

@@ -1,0 +1,92 @@
+name: spark-pipeline
+
+services:
+  spark-master:
+    # build:
+    #   context: ./configs/spark
+    #   dockerfile: Dockerfile
+    image: spark-pipeline-spark-master:s3
+    container_name: spark-master
+    ports:
+      - "9080:8080"
+      - "7077:7077"
+    command: >
+      bash -c "bin/spark-class org.apache.spark.deploy.master.Master
+               --host spark-master --port 7077 --webui-port 8080"
+    volumes:
+      - spark_data:/opt/spark/data
+      - ./data/spark/spark-m:/spark_data
+      - ./configs/spark/conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf
+    networks:
+      - data_net
+
+  spark-worker1:
+    # build:
+    #   context: ./configs/spark
+    #   dockerfile: Dockerfile
+    image: spark-pipeline-spark-worker1:s3
+    container_name: spark-worker1
+    depends_on:
+      - spark-master
+    ports:
+      - "9081:8081"
+    command: >
+      bin/spark-class org.apache.spark.deploy.worker.Worker
+      --webui-port 8081 --cores 1 --memory 1G
+      spark://spark-master:7077
+    volumes:
+      - spark_data:/opt/spark/data
+      - ./data/spark/spark-w1:/spark_data
+      - ./configs/spark/conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf
+    networks:
+      - data_net
+
+  # spark-worker2:
+  #   build:
+  #     context: ./configs/spark
+  #     dockerfile: Dockerfile
+  #   container_name: spark-worker2
+  #   depends_on:
+  #     - spark-master
+  #   ports:
+  #     - "9082:8082"
+  #   command: >
+  #     bin/spark-class org.apache.spark.deploy.worker.Worker
+  #     --webui-port 8082 --cores 1 --memory 1G
+  #     spark://spark-master:7077
+  #   volumes:
+  #     - spark_data:/opt/spark/data
+  #     - ./data/spark/spark-w2:/spark_data
+  #     - ./configs/spark/conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf
+  #   networks:
+  #     - data_net
+
+  jupyter:
+    # build:
+    #   context: ./configs/spark
+    #   dockerfile: Dockerfile
+    image: spark-pipeline-jupyter:s3
+    container_name: jupyter
+    depends_on:
+      - spark-master
+    ports:
+      - "9888:8888"
+      - "4040-4042:4040-4042"
+    environment:
+      - PYSPARK_PYTHON=python3
+      - JUPYTER_TOKEN=spark123
+    command: >
+      bash -c "jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root --ServerApp.token='spark123'"
+    volumes:
+      - spark_data:/opt/spark/data
+      - ./data/spark/jupyter:/opt/spark/notebooks
+      - ./configs/spark/conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf
+    networks:
+      - data_net
+
+networks:
+  data_net:
+    external: true
+
+volumes:
+  spark_data:
