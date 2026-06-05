@@ -1,0 +1,21 @@
+services:
+  fastapi:
+    container_name: fastapi
+    build:
+      context: ../services/fastapi
+      dockerfile: fastapi.dockerfile
+    ports:
+      - "8100:8000"
+    environment:
+      - CH_CLICKHOUSE_HOST=clickhouse
+      - CH_CLICKHOUSE_PORT=8123
+      - CH_CLICKHOUSE_DATABASE=zumboww
+      - PYTHONDONTWRITEBYTECODE=1
+    restart: unless-stopped
+    networks:
+      - services
+
+networks:
+  services:
+    external: true
+    name: ${APP_NAME:-zumboww}_network

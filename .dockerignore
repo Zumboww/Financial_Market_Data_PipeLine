@@ -1,0 +1,11 @@
+.git/
+.gitignore
+.env
+.env.example
+**/__pycache__/
+**/*.pyc
+data/
+instance.txt
+*.md
+Architecture.png
+.gitkeep

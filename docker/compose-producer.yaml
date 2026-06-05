@@ -1,0 +1,46 @@
+services:
+  fake-producer:
+    container_name: fake-producer
+    image: financialAPI/spark4:zumboww
+    command: >
+      bash -c "
+        python3 /spark-app/fake_price_producer.py
+      "
+    depends_on: {}
+    environment:
+      - KAFKA_BOOTSTRAP_SERVERS=redpanda:29092
+    volumes:
+      - ../services:/spark-app
+    restart: unless-stopped
+    mem_limit: 256m
+    mem_reservation: 128m
+    networks:
+      - services
+
+  real-producer:
+    container_name: real-producer
+    image: financialAPI/spark4:zumboww
+    command: >
+      bash -c "
+        pip install -q -i https://pypi.tuna.tsinghua.edu.cn/simple -r /spark-app/requirements-producer.txt &&
+        python3 /spark-app/price-fetcher-producer.py
+      "
+    depends_on: {}
+    environment:
+      - KAFKA_BOOTSTRAP_SERVERS=redpanda:29092
+      - API_URL=${API_URL}
+      - API_KEY=${API_KEY}
+      - FETCH_INTERVAL_SECONDS=${FETCH_INTERVAL_SECONDS}
+      - PRODUCER_METRICS_PORT=8000
+    ports:
+      - "8000:8000"   # Prometheus metrics
+    volumes:
+      - ../services:/spark-app
+    restart: unless-stopped
+    networks:
+      - services
+
+networks:
+  services:
+    external: true
+    name: ${APP_NAME:-zumboww}_network

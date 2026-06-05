@@ -1,0 +1,4 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.34,<1
+clickhouse-connect>=0.8,<1
+pydantic-settings>=2.7,<3

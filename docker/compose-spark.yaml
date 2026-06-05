@@ -1,0 +1,115 @@
+services:
+  spark-master:
+    image: financialAPI/spark4:zumboww
+    container_name: spark-master
+    environment:
+      - AWS_ACCESS_KEY_ID=${MINIO_ROOT_USER}
+      - AWS_SECRET_ACCESS_KEY=${MINIO_ROOT_PASSWORD}
+      - SPARK_CONF_DIR=/opt/spark/conf
+    ports:
+      - "9083:8080"
+      - "7077:7077"
+    depends_on:
+      minio:
+        condition: service_healthy
+    command: >
+      bash -c "bin/spark-class org.apache.spark.deploy.master.Master
+               --host spark-master --port 7077 --webui-port 8083"
+    volumes:
+      - ./spark/notebooks:/opt/spark/notebooks
+      - ./spark/data:/spark-data
+      - ../services/spark_jobs:/spark-app
+      - ./spark/jars:/spark-jars
+    networks:
+      - services
+
+  spark-worker1:
+    image: financialAPI/spark4:zumboww
+    container_name: spark-worker1
+    depends_on:
+      spark-master:
+        condition: service_started
+      minio:
+        condition: service_healthy
+    environment:
+      - AWS_ACCESS_KEY_ID=${MINIO_ROOT_USER}
+      - AWS_SECRET_ACCESS_KEY=${MINIO_ROOT_PASSWORD}
+      - SPARK_CONF_DIR=/opt/spark/conf
+    ports:
+      - "9081:8081"
+    command: >
+      bin/spark-class org.apache.spark.deploy.worker.Worker
+      --webui-port 8081
+      --cores 4
+      --memory 4G
+      spark://spark-master:7077
+    volumes:
+      - ./spark/notebooks:/opt/spark/notebooks
+      - ./spark/data:/spark-data
+      - ../services/spark_jobs:/spark-app
+      - ./spark/jars:/spark-jars
+    networks:
+      - services
+
+  spark-worker2:
+    image: financialAPI/spark4:zumboww
+    container_name: spark-worker2
+    depends_on:
+      spark-master:
+        condition: service_started
+      minio:
+        condition: service_healthy
+    environment:
+      - AWS_ACCESS_KEY_ID=${MINIO_ROOT_USER}
+      - AWS_SECRET_ACCESS_KEY=${MINIO_ROOT_PASSWORD}
+      - SPARK_CONF_DIR=/opt/spark/conf
+    ports:
+      - "9082:8082"
+    command: >
+      bin/spark-class org.apache.spark.deploy.worker.Worker
+      --webui-port 8082
+      --cores 4
+      --memory 4G
+      spark://spark-master:7077
+    volumes:
+      - ./spark/notebooks:/opt/spark/notebooks
+      - ./spark/data:/spark-data
+      - ../services/spark_jobs:/spark-app
+      - ./spark/jars:/spark-jars
+    networks:
+      - services
+
+  jupyter:
+    image: financialAPI/spark4:zumboww
+    container_name: jupyter
+    depends_on:
+      spark-master:
+        condition: service_started
+      minio:
+        condition: service_healthy
+    ports:
+      - "9888:8888"
+      - "4040-4042:4040-4042"
+    command: bash -c "cd /opt/spark/notebooks && jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root --ServerApp.token=${JUPYTER_TOKEN:-zumbowwtoken123}"
+    profiles:
+      - jupyter_lab
+    environment:
+      - PYSPARK_PYTHON=python3
+      - PYSPARK_DRIVER_PYTHON=jupyter
+      - PYSPARK_DRIVER_PYTHON_OPTS="notebook"
+      - JUPYTER_TOKEN=${JUPYTER_TOKEN:-your_token}
+      - AWS_ACCESS_KEY_ID=${MINIO_ROOT_USER}
+      - AWS_SECRET_ACCESS_KEY=${MINIO_ROOT_PASSWORD}
+      - SPARK_CONF_DIR=/opt/spark/conf
+    volumes:
+      - ./spark/notebooks:/opt/spark/notebooks
+      - ./spark/data:/spark-data
+      - ../services/spark_jobs:/spark-app
+      - ./spark/jars:/spark-jars
+    networks:
+      - services
+
+networks:
+  services:
+    external: true
+    name: ${APP_NAME:-zumboww}_network

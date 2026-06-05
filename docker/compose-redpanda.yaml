@@ -1,0 +1,94 @@
+services:
+
+  # -----------------------------------------------------------------
+  # 1. Redpanda Broker
+  # -----------------------------------------------------------------
+  redpanda:
+    container_name: redpanda
+    image: docker.arvancloud.ir/redpandadata/redpanda:latest
+    command:
+      - redpanda
+      - start
+      - --smp 1
+      - --memory 1G
+      - --reserve-memory 0M
+      - --overprovisioned
+      - --kafka-addr internal://0.0.0.0:${RP_KAFKA_INTERNAL_PORT},external://0.0.0.0:${RP_KAFKA_PORT}
+      - --advertise-kafka-addr internal://redpanda:${RP_KAFKA_INTERNAL_PORT},external://localhost:${RP_KAFKA_PORT}
+      - --pandaproxy-addr 0.0.0.0:8082
+      - --advertise-pandaproxy-addr redpanda:8082
+    ports:
+      - "${RP_KAFKA_PORT}:${RP_KAFKA_PORT}"                   # External Kafka API
+      - "${RP_KAFKA_INTERNAL_PORT}:${RP_KAFKA_INTERNAL_PORT}" # Internal Kafka API
+      - "${RP_ADMIN_PORT}:${RP_ADMIN_PORT}"                   # Admin API
+    environment:
+      TZ: ${TZ}
+    volumes:
+      - redpanda_data:/var/lib/redpanda/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "localhost:${RP_ADMIN_PORT}/v1/status/ready"]
+      start_period: 10s
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - services
+
+  # -----------------------------------------------------------------
+  # 2. Redpanda Console
+  # -----------------------------------------------------------------
+  console:
+    container_name: redpanda-console
+    image: docker.arvancloud.ir/redpandadata/console:latest
+    entrypoint: /bin/sh
+    command: -c 'echo "$$CONSOLE_CONFIG_FILE" > /tmp/config.yml; /app/console'
+    environment:
+      CONFIG_FILEPATH: /tmp/config.yml
+      CONSOLE_CONFIG_FILE: |
+        kafka:
+          brokers: ["redpanda:${RP_KAFKA_INTERNAL_PORT}"]
+        redpanda:
+          adminApi:
+            enabled: true
+            urls: ["http://redpanda:${RP_ADMIN_PORT}"]
+      TZ: ${TZ}
+    ports:
+      - "${RP_CONSOLE_PORT}:8080"   # Access the console at http://localhost:9100
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    networks:
+      - services
+
+  # -----------------------------------------------------------------
+  # 3. Topic Initializer (Auto‑Create Topics)
+  # -----------------------------------------------------------------
+  redpanda-init-topics:
+    container_name: redpanda-init-topics
+    image: docker.arvancloud.ir/redpandadata/redpanda:latest
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    entrypoint: [ "/bin/sh", "-c" ]
+    command: >
+      echo "Creating Kafka topics...";
+      rpk topic create prices.gold --brokers redpanda:${RP_KAFKA_INTERNAL_PORT} --partitions 3 --replicas 1;
+      rpk topic create prices.currency --brokers redpanda:${RP_KAFKA_INTERNAL_PORT} --partitions 3 --replicas 1;
+      rpk topic create prices.crypto --brokers redpanda:${RP_KAFKA_INTERNAL_PORT} --partitions 3 --replicas 1;
+      echo "All topics created successfully!";
+      rpk topic list --brokers redpanda:${RP_KAFKA_INTERNAL_PORT};
+    networks:
+      - services
+
+# -----------------------------------------------------------------
+# Shared Network & Persistent Volume
+# -----------------------------------------------------------------
+networks:
+  services:
+    external: true
+    name: ${APP_NAME:-zumboww}_network
+
+volumes:
+  redpanda_data:
+    driver: local

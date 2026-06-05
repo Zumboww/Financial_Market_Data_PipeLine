@@ -1,0 +1,6 @@
+apache-airflow-providers-docker
+apache-airflow-providers-amazon
+pandas
+jdatetime
+minio
+faker
