@@ -1,4 +1,4 @@
-# Zumboww Financial Market Data Pipeline
+# Zumboww Market Data Pipeline
 
 A **Medallion-architecture** (Bronze → Silver → ClickHouse → FastAPI) real-time data pipeline ingesting **gold, currency, and crypto** prices via Redpanda → Spark Structured Streaming → MinIO (Parquet) → ClickHouse OLAP, served through FastAPI REST endpoints and visualized in Grafana. Orchestrated with **Apache Airflow 3.2.1**.
 
