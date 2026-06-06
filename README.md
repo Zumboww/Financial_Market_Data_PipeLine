@@ -29,7 +29,7 @@ A **Medallion-architecture** (Bronze → Silver → ClickHouse → FastAPI) real
 
 | Component             | Technology                                   | Purpose                                    |
 | --------------------- | -------------------------------------------- | ------------------------------------------ |
-| **Real Producer**     | Python + kafka-python + Prometheus           | Nerkh API fetcher, idempotent, DLQ, gzip   |
+| **Real Producer**     | Python + kafka-python                        | Nerkh API fetcher, idempotent, DLQ, gzip   |
 | **Fake Producer**     | Python + kafka-python                        | Random-walk synthetic data                 |
 | **Message Broker**    | Redpanda (Kafka-compatible)                  | Topics: prices.gold / .currency / .crypto  |
 | **Stream Processing** | Apache Spark 4.1.1 / PySpark                 | 3 streaming jobs (Bronze, Silver, Sink)    |
